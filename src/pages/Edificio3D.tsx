@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, ExternalLink, RefreshCw, Sparkles, Sun, CheckCircle, Building2, AlertTriangle } from 'lucide-react';
+import { Box, ExternalLink, RefreshCw, Sparkles, Sun, CheckCircle, Building2, ShieldAlert } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -8,15 +8,24 @@ import { usePromotion } from '../context/PromotionContext';
 export default function Edificio3D() {
   const { activePromotion, activePromotionId, selectPromotion } = usePromotion();
   const [iframeKey, setIframeKey] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(activePromotionId !== 'farnesio');
 
-  const app3dUrl = activePromotionId === 'farnesio'
+  const isFarnesio = activePromotionId === 'farnesio';
+  const app3dUrl = isFarnesio
     ? 'https://lubens-farnesio.netlify.app/'
     : 'https://lubens-arroyo.netlify.app/';
 
-  const isFarnesio = activePromotionId === 'farnesio';
+  const handleSelectPromotion = (promoId: 'arroyo' | 'farnesio') => {
+    selectPromotion(promoId);
+    setLoading(promoId !== 'farnesio');
+    setIframeKey(k => k + 1);
+  };
 
   const handleRefresh = () => {
+    if (isFarnesio) {
+      handleOpenExternal();
+      return;
+    }
     setLoading(true);
     setIframeKey(k => k + 1);
   };
@@ -36,7 +45,7 @@ export default function Edificio3D() {
             <div className="inline-flex rounded-xl p-0.5 bg-slate-100 border border-slate-200">
               <button
                 type="button"
-                onClick={() => { selectPromotion('arroyo'); handleRefresh(); }}
+                onClick={() => handleSelectPromotion('arroyo')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                   activePromotionId === 'arroyo'
                     ? 'bg-blue-600 text-white shadow-xs'
@@ -47,7 +56,7 @@ export default function Edificio3D() {
               </button>
               <button
                 type="button"
-                onClick={() => { selectPromotion('farnesio'); handleRefresh(); }}
+                onClick={() => handleSelectPromotion('farnesio')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                   activePromotionId === 'farnesio'
                     ? 'bg-emerald-600 text-white shadow-xs'
@@ -65,16 +74,18 @@ export default function Edificio3D() {
         }
         actions={
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleRefresh}
-              className="bg-white shadow-xs hover:bg-slate-50"
-              title="Recargar visor 3D"
-            >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">Recargar</span>
-            </Button>
+            {!isFarnesio && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleRefresh}
+                className="bg-white shadow-xs hover:bg-slate-50"
+                title="Recargar visor 3D"
+              >
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <span className="hidden sm:inline">Recargar</span>
+              </Button>
+            )}
             <Button
               type="button"
               onClick={handleOpenExternal}
@@ -116,50 +127,66 @@ export default function Edificio3D() {
         </div>
       </div>
 
-      {/* Notificación si la promoción es Farnesio debido a X-Frame-Options */}
-      {isFarnesio && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
-              <AlertTriangle size={18} />
+      {/* Visor 3D Embebido o Lanzador directo para Farnesio */}
+      {isFarnesio ? (
+        <Card noPadding className="relative overflow-hidden rounded-2xl border border-slate-200 shadow-lg bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 min-h-[520px] flex items-center justify-center p-6 sm:p-10">
+          <div className="max-w-lg w-full text-center space-y-5">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-lg">
+              <Box size={32} />
             </div>
-            <div>
-              <h5 className="text-xs font-bold text-amber-900">Aviso de seguridad del visor de Farnesio</h5>
-              <p className="text-xs text-amber-700 mt-0.5">
-                Por directivas de seguridad del servidor de Netlify, si el visor embebido no carga en tu navegador, pulsa en el botón para abrirlo a pantalla completa.
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-400/20 px-3 py-1 rounded-full">
+                <ShieldAlert size={13} />
+                Visor externo (X-Frame-Options: SAMEORIGIN)
+              </span>
+              <h3 className="text-xl font-bold text-white">
+                Maqueta 3D Interactiva — Lubens Farnesio
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                El servidor de <code className="text-emerald-300 font-semibold">lubens-farnesio.netlify.app</code> tiene habilitada la cabecera de seguridad <code className="text-slate-200">X-Frame-Options: SAMEORIGIN</code>, por lo que los navegadores bloquean mostrarlo incrustado dentro de otro dominio. Ábrelo directamente en una pestaña dedicada para usar el visor 3D completo.
               </p>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleOpenExternal}
-            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 flex items-center gap-2 cursor-pointer"
-          >
-            <ExternalLink size={14} /> Abrir Maqueta 3D
-          </button>
-        </div>
-      )}
-
-      {/* Visor 3D Embebido */}
-      <Card noPadding className="relative overflow-hidden rounded-2xl border border-slate-200 shadow-lg bg-slate-950 min-h-[680px]">
-        {loading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-900/80 backdrop-blur-xs text-white gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-              <Box size={26} className="animate-bounce" />
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Button
+                type="button"
+                onClick={handleOpenExternal}
+                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg px-6 py-3 flex items-center justify-center gap-2"
+              >
+                <ExternalLink size={17} />
+                <span>Abrir Visor 3D de Farnesio</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => handleSelectPromotion('arroyo')}
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/15 text-white border border-white/15"
+              >
+                Ver Edificio 3D Lubens Arroyo
+              </Button>
             </div>
-            <p className="font-bold text-sm text-slate-200">Cargando Edificio 3D de {activePromotion.name}...</p>
-            <p className="text-xs text-slate-400">Preparando Three.js, texturas y geometrías</p>
           </div>
-        )}
-        <iframe
-          key={`${iframeKey}-${activePromotionId}`}
-          src={app3dUrl}
-          title={`Edificio 3D ${activePromotion.name}`}
-          onLoad={() => setLoading(false)}
-          className="w-full h-[calc(100vh-230px)] min-h-[680px] border-none"
-          allow="accelerometer; autoplay; camera; encrypted-media; gyroscope; picture-in-picture; xr-spatial-tracking"
-        />
-      </Card>
+        </Card>
+      ) : (
+        <Card noPadding className="relative overflow-hidden rounded-2xl border border-slate-200 shadow-lg bg-slate-950 min-h-[680px]">
+          {loading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-900/80 backdrop-blur-xs text-white gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <Box size={26} className="animate-bounce" />
+              </div>
+              <p className="font-bold text-sm text-slate-200">Cargando Edificio 3D de {activePromotion.name}...</p>
+              <p className="text-xs text-slate-400">Preparando Three.js, texturas y geometrías</p>
+            </div>
+          )}
+          <iframe
+            key={`${iframeKey}-${activePromotionId}`}
+            src={app3dUrl}
+            title={`Edificio 3D ${activePromotion.name}`}
+            onLoad={() => setLoading(false)}
+            className="w-full h-[calc(100vh-230px)] min-h-[680px] border-none"
+            allow="accelerometer; autoplay; camera; encrypted-media; gyroscope; picture-in-picture; xr-spatial-tracking"
+          />
+        </Card>
+      )}
     </div>
   );
 }
