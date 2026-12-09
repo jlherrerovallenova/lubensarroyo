@@ -1,5 +1,5 @@
 // src/pages/Leads.tsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useDocuments } from '../hooks/useDocuments';
 import { useLeads } from '../hooks/useLeads';
+import { supabase } from '../lib/supabase';
 import { CustomSelect, IdealistaIcon } from '../components/Shared';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -71,6 +72,39 @@ export default function Leads() {
   const [initialTemplate, setInitialTemplate] = useState<'first_contact' | undefined>(undefined);
   const [selectedLeadForFeedback, setSelectedLeadForFeedback] = useState<Lead | null>(null);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+
+  const leadIdParam = searchParams.get('leadId');
+
+  useEffect(() => {
+    if (!leadIdParam) return;
+    let isMounted = true;
+
+    const openLeadFromParam = async () => {
+      try {
+        const { data: leadRow, error } = await supabase
+          .from('leads')
+          .select('*')
+          .eq('id', leadIdParam)
+          .maybeSingle();
+
+        if (!error && leadRow && isMounted) {
+          if (isAdmin || !commercialName || leadRow.assigned_to === commercialName) {
+            setSelectedLead(leadRow);
+          }
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.delete('leadId');
+          setSearchParams(nextParams, { replace: true });
+        }
+      } catch (err) {
+        console.error('Error opening lead from URL param:', err);
+      }
+    };
+
+    openLeadFromParam();
+    return () => {
+      isMounted = false;
+    };
+  }, [leadIdParam, isAdmin, commercialName, searchParams, setSearchParams]);
 
   const [notification, setNotification] = useState<{
     show: boolean;
